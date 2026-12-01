@@ -6,10 +6,13 @@
 import { execFileSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
+import { fileURLToPath } from "node:url";
 import * as path from "node:path";
 
 const OUT = process.env.MAKEFUN_OUTPUT_DIR || "/output";
-const REPO = process.cwd();
+// The grader runs `node /bot/main.ts` from an unrelated working directory,
+// so the repo must be found from this file's own location, never cwd.
+const REPO = path.dirname(fileURLToPath(import.meta.url));
 const WIDTH = 1080;
 const HEIGHT = 1920;
 const SECONDS = 10;
