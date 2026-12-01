@@ -101,6 +101,17 @@ function main(): void {
   if (!existsSync(postJson)) {
     throw new Error("POST.json not found at repo root: " + postJson);
   }
+  // Fail fast on a bad post file instead of rendering 10s of video first.
+  const postText = readFileSync(postJson, "utf8");
+  let post: { url: string };
+  try {
+    post = JSON.parse(postText) as { url: string };
+  } catch {
+    throw new Error("POST.json is not valid JSON: " + postJson);
+  }
+  if (typeof post.url !== "string" || !/^https:\/\/(x\.com|twitter\.com)\//.test(post.url)) {
+    throw new Error("POST.json must name an x.com or twitter.com post url: " + postJson);
+  }
 
   const videoPath = path.join(OUT, "video.mp4");
   const filters = buildFilters();
@@ -135,14 +146,16 @@ function main(): void {
 
   const bytes = readFileSync(videoPath);
   const sha256 = createHash("sha256").update(bytes).digest("hex");
+  const postJsonOut = path.join(OUT, "POST.json");
   console.log(JSON.stringify({
     video: videoPath,
+    postJson: postJsonOut,
     bytes: bytes.length,
     sha256,
     seconds: SECONDS,
     width: WIDTH,
     height: HEIGHT,
-    post: JSON.parse(readFileSync(postJson, "utf8")),
+    post,
   }));
 }
 
